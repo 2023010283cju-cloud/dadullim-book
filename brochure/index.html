@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>다들림 브로슈어</title>
+<meta name="claude:search" content="디지털 브로슈어 뷰어입니다. 가로형 브로슈어 22쪽을 책처럼 두 쪽씩 펼쳐 넘겨 봅니다. 휴대폰에서는 한 쪽씩 옆으로 밀어 봅니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet reading room, the printed pages do the talking
+   IDEA: an open book lying on a desk, pages turn from the spine
+   PICTURE: the spread itself, as large as the screen allows
+   COLOUR and TYPE: neutral desk grey, white paper, Noto Sans KR
+   LAYOUT: thin top bar, book centred, controls under it; phones scroll page by page */
+:root{color-scheme:light dark;--bg:light-dark(#e6e4e0,#1b1b1c);--ink:light-dark(#1d1d1f,#ececec);--sub:light-dark(#6b6b6b,#9a9a9a);--btn:light-dark(#fff,#2c2c2e);--line:light-dark(#cfccc6,#3a3a3c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:10px max(3vw,14px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:16px;font-weight:600;margin:0;flex:1}
+header a{color:var(--sub);font-size:13px;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+header a:hover{color:var(--ink)}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;min-height:0}
+.stage{position:relative;perspective:2600px}
+.book{position:relative;width:100%;height:100%}
+.half{position:absolute;top:0;height:100%;width:50%;background:#fff;overflow:hidden}
+.half img{width:100%;height:100%;object-fit:cover;display:block}
+.half.empty{background:transparent}
+.L{left:0}.R{left:50%}
+.book::after{content:"";position:absolute;top:0;bottom:0;left:calc(50% - 30px);width:60px;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,0) 0,rgba(0,0,0,.10) 45%,rgba(0,0,0,.22) 50%,rgba(0,0,0,.10) 55%,rgba(0,0,0,0) 100%);z-index:5}
+.shadow{display:none}
+.half:not(.empty){box-shadow:0 18px 50px rgba(0,0,0,.28)}
+.book{perspective:2600px;transition:transform .7s cubic-bezier(.45,.05,.3,1)}
+.book.solo::after{opacity:0}
+.book::after{transition:opacity .35s}
+.leaf{position:absolute;top:0;height:100%;width:50%;transform-style:preserve-3d;z-index:4;display:none}
+.leaf.fwd{left:50%;transform-origin:0 50%}
+.leaf.back{left:0;transform-origin:100% 50%}
+.leaf .face{position:absolute;inset:0;backface-visibility:hidden;background:#fff;overflow:hidden}
+.leaf .face img{width:100%;height:100%;object-fit:cover;display:block}
+.leaf .face.b{transform:rotateY(180deg)}
+.leaf .face.empty{background:transparent}
+.hit{position:absolute;top:0;height:100%;width:50%;z-index:6;cursor:pointer;background:none;border:0;padding:0}
+.hit.l{left:0}.hit.r{left:50%}
+.bar{display:flex;align-items:center;gap:12px;margin-top:16px;width:min(720px,100%)}
+.bar button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--btn);color:var(--ink);font-size:20px;cursor:pointer;flex:none}
+.bar button:disabled{opacity:.35;cursor:default}
+.bar button:focus-visible{outline:2px solid #3b6fd8;outline-offset:2px}
+.hit:focus{outline:none}
+.bar input{flex:1;accent-color:var(--ink)}
+.count{font-variant-numeric:tabular-nums;color:var(--sub);font-size:13px;white-space:nowrap;min-width:86px;text-align:right}
+.hint{color:var(--sub);font-size:13px;margin-top:8px}
+.strip{display:none}
+@media (max-width:700px){
+  main{display:none}
+  .strip{display:flex;flex:1;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding:16px;align-items:center}
+  .strip figure{flex:0 0 100%;scroll-snap-align:center;margin:0;display:flex;flex-direction:column;align-items:center;gap:8px}
+  .strip .pp{display:flex;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:100%}
+  .strip img{display:block;max-width:100%;height:auto}
+  .strip .pp img{width:50%}
+  .strip .pp.one img{width:100%}
+  .strip figcaption{font-size:13px;color:var(--sub)}
+}
+@media (prefers-reduced-motion:reduce){.leaf,.book{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>다들림 브로슈어</h1><a href="https://drive.google.com/file/d/1_56Flh2NHajVuX_-dnTz0qS03LsDpADS/view" target="_blank" rel="noopener">PDF 원본 보기</a></header>
+<main>
+  <div class="stage" id="stage">
+    <div class="book" id="book">
+      <div class="half L" id="hl"></div><div class="half R" id="hr"></div>
+      <div class="leaf" id="leaf"><div class="face f" id="ff"></div><div class="face b" id="fb"></div></div>
+      <button class="hit l" id="hitL" aria-label="이전 장"></button><button class="hit r" id="hitR" aria-label="다음 장"></button>
+    </div>
+    <div class="shadow"></div>
+  </div>
+  <div class="bar">
+    <button id="prev" aria-label="이전 장">‹</button>
+    <input type="range" id="seek" min="0" value="0" aria-label="펼침면 이동">
+    <button id="next" aria-label="다음 장">›</button>
+    <span class="count" id="count"></span>
+  </div>
+  <div class="hint">페이지 오른쪽·왼쪽을 누르거나 ← → 키로 넘겨 보세요.</div>
+</main>
+<div class="strip" id="strip"></div>
+<script>
+{
+const S=[[null, "c1.jpg"], ["c2.jpg", "p01.jpg"], ["p02.jpg", "p03.jpg"], ["p04.jpg", "p05.jpg"], ["p06.jpg", "p07.jpg"], ["p08.jpg", "p09.jpg"], ["p10.jpg", "p11.jpg"], ["p12.jpg", "p13.jpg"], ["p14.jpg", "p15.jpg"], ["p16.jpg", "p17.jpg"], ["p18.jpg", "p19.jpg"], ["p20.jpg", "p21.jpg"], ["p22.jpg", "c3.jpg"], ["c4.jpg", null]];
+const PW=1713,PH=1123;
+const LABELS=["앞표지", "표지 안쪽 · 1쪽 / 22", "2–3쪽 / 22", "4–5쪽 / 22", "6–7쪽 / 22", "8–9쪽 / 22", "10–11쪽 / 22", "12–13쪽 / 22", "14–15쪽 / 22", "16–17쪽 / 22", "18–19쪽 / 22", "20–21쪽 / 22", "22쪽 · 뒤표지 안쪽 / 22", "뒤표지"];
+const STRIP_SINGLE=true;
+const $=id=>document.getElementById(id);
+const stage=$('stage'),hl=$('hl'),hr=$('hr'),leaf=$('leaf'),ff=$('ff'),fb=$('fb'),seek=$('seek'),count=$('count');
+let i=0,busy=false;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const book=stage.querySelector('.book');
+function place(k){const s=S[k];const solo=!s[0]||!s[1];book.classList.toggle('solo',solo);book.style.transform=!s[0]?'translateX(-25%)':(!s[1]?'translateX(25%)':'none')}
+function fill(el,src){el.innerHTML='';el.classList.toggle('empty',!src);if(src){const im=new Image();im.src=src;im.alt='';im.decoding='async';el.appendChild(im)}}
+function pre(k){if(k<0||k>=S.length)return;for(const s of S[k])if(s){const im=new Image();im.src=s}}
+function size(){const W=Math.min(innerWidth-32,1800),H=innerHeight-160;const a=(2*PW)/PH;let w=W,h=w/a;if(h>H){h=H;w=h*a}stage.style.width=w+'px';stage.style.height=h+'px'}
+function draw(){place(i);fill(hl,S[i][0]);fill(hr,S[i][1]);seek.value=i;count.textContent=LABELS[i];$('prev').disabled=i===0;$('next').disabled=i===S.length-1;pre(i+1);pre(i+2);pre(i-1)}
+function turn(dir){
+  if(busy)return;const j=i+dir;if(j<0||j>=S.length)return;
+  if(reduce){i=j;draw();return}
+  busy=true;
+  leaf.className='leaf '+(dir>0?'fwd':'back');leaf.style.transition='none';leaf.style.transform='rotateY(0deg)';leaf.style.display='block';
+  if(dir>0){fill(hl,S[i][0]);fill(hr,S[j][1]);fill(ff,S[i][1]);fill(fb,S[j][0])}
+  else{fill(hl,S[j][0]);fill(hr,S[i][1]);fill(ff,S[i][0]);fill(fb,S[j][1])}
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{place(j);book.classList.remove('solo');leaf.style.transition='transform .7s cubic-bezier(.45,.05,.3,1)';leaf.style.transform='rotateY('+(dir>0?-180:180)+'deg)'}));
+  const done=()=>{leaf.removeEventListener('transitionend',done);leaf.style.display='none';i=j;draw();busy=false};
+  leaf.addEventListener('transitionend',done);
+}
+seek.max=S.length-1;
+seek.addEventListener('input',()=>{i=+seek.value;draw()});
+$('prev').onclick=()=>turn(-1);$('next').onclick=()=>turn(1);
+$('hitL').onclick=()=>turn(-1);$('hitR').onclick=()=>turn(1);
+addEventListener('keydown',e=>{if(e.target===seek)return;if(e.key==='ArrowRight')turn(1);if(e.key==='ArrowLeft')turn(-1)});
+addEventListener('resize',size);size();draw();
+// phone strip
+const st=$('strip');let html='';
+if(STRIP_SINGLE){let n=0;const CAP={'c1.jpg':'앞표지','c2.jpg':'표지 안쪽','c3.jpg':'뒤표지 안쪽','c4.jpg':'뒤표지'};S.forEach(s=>s.forEach(p=>{if(p){n++;html+='<figure><img loading="lazy" src="'+p+'" alt="" width="'+PW+'" height="'+PH+'"><figcaption>'+(CAP[p]||(parseInt(p.slice(1),10)+'쪽'))+'</figcaption></figure>'}}))}
+else{S.forEach((s,k)=>{html+='<figure><div class="pp"><img loading="lazy" src="'+s[0]+'" alt=""><img loading="lazy" src="'+s[1]+'" alt=""></div><figcaption>'+LABELS[k]+'</figcaption></figure>'})}
+st.innerHTML=html;
+}
+</script>
+</body>
+</html>
